@@ -1,0 +1,8 @@
+com.enzodejorge.transcripta.app-pngs-0 /home/enzodejorge/Descargas/youtube-transcript-extractor by enxxxo/app/build/generated/res/pngs/debug
+com.enzodejorge.transcripta.app-updated_navigation_xml-1 /home/enzodejorge/Descargas/youtube-transcript-extractor by enxxxo/app/build/generated/updated_navigation_xml/debug
+com.enzodejorge.transcripta.app-packageDebugResources-2 /home/enzodejorge/Descargas/youtube-transcript-extractor by enxxxo/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.enzodejorge.transcripta.app-packageDebugResources-3 /home/enzodejorge/Descargas/youtube-transcript-extractor by enxxxo/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.enzodejorge.transcripta.app-debug-4 /home/enzodejorge/Descargas/youtube-transcript-extractor by enxxxo/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.enzodejorge.transcripta.app-debug-5 /home/enzodejorge/Descargas/youtube-transcript-extractor by enxxxo/app/src/debug/res
+com.enzodejorge.transcripta.app-main-6 /home/enzodejorge/Descargas/youtube-transcript-extractor by enxxxo/app/src/main/res
+gradleHome-0 /home/enzodejorge/.gradle
