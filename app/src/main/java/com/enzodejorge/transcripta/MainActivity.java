@@ -8,10 +8,12 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
 import android.widget.AdapterView;
@@ -78,6 +80,23 @@ public class MainActivity extends Activity {
         outer.setOrientation(LinearLayout.VERTICAL);
         outer.setPadding(dp(20), dp(24), dp(20), dp(20));
         scroll.addView(outer);
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            int left, top, right, bottom;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                left = bars.left;
+                top = bars.top;
+                right = bars.right;
+                bottom = bars.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            outer.setPadding(dp(20) + left, dp(24) + top, dp(20) + right, dp(20) + bottom);
+            return insets;
+        });
 
         TextView heading = label("Obtener transcripción", 23, TEXT, true);
         outer.addView(heading, params(LinearLayout.LayoutParams.MATCH_PARENT, -2));
@@ -199,6 +218,15 @@ public class MainActivity extends Activity {
             return;
         }
         loading = true;
+        transcriptOutput.setText("");
+        wordCount.setText("");
+        copyButton.setEnabled(false);
+        saveButton.setEnabled(false);
+        languageCodes.clear();
+        settingLanguages = true;
+        languageSpinner.setAdapter(null);
+        languageSpinner.setVisibility(View.GONE);
+        settingLanguages = false;
         fetchButton.setEnabled(false);
         fetchButton.setText("Obteniendo…");
         status.setTextColor(Color.rgb(142, 182, 255));
@@ -307,19 +335,24 @@ public class MainActivity extends Activity {
             Uri uri = Uri.parse(input.trim());
             String host = uri.getHost();
             if (host == null) return null;
+            String scheme = uri.getScheme();
+            if (scheme == null || !(scheme.equalsIgnoreCase("https") || scheme.equalsIgnoreCase("http")) || uri.getUserInfo() != null) return null;
             host = host.toLowerCase(java.util.Locale.ROOT);
             String candidate = null;
             if (host.equals("youtu.be") || host.equals("www.youtu.be")) {
                 String path = uri.getPath();
                 if (path != null) candidate = path.replaceFirst("^/", "").split("/")[0];
+            } else if (host.equals("youtube-nocookie.com") || host.equals("www.youtube-nocookie.com")) {
+                Matcher matcher = Pattern.compile("^/embed/([A-Za-z0-9_-]{11})/?$").matcher(uri.getPath() == null ? "" : uri.getPath());
+                if (matcher.matches()) candidate = matcher.group(1);
             } else if (host.equals("youtube.com") || host.equals("www.youtube.com") || host.equals("m.youtube.com")) {
                 candidate = uri.getQueryParameter("v");
                 if (candidate == null) {
-                    Matcher matcher = Pattern.compile("^/(?:shorts|embed|live)/([\\w-]{11})").matcher(uri.getPath() == null ? "" : uri.getPath());
+                    Matcher matcher = Pattern.compile("^/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})/?$").matcher(uri.getPath() == null ? "" : uri.getPath());
                     if (matcher.find()) candidate = matcher.group(1);
                 }
             }
-            return candidate != null && candidate.matches("[\\w-]{11}") ? candidate : null;
+            return candidate != null && candidate.matches("[A-Za-z0-9_-]{11}") ? candidate : null;
         } catch (Exception exception) {
             return null;
         }

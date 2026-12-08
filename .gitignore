@@ -1,0 +1,25 @@
+# Python runtime and packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.cli-venv/
+venv/
+dist/
+build/
+
+# Android / Gradle generated files
+.gradle/
+local.properties
+app/build/
+build/
+*.iml
+.idea/
+
+# Local secrets and signing material
+*.jks
+*.keystore
+key.properties
+
+# Keep the published top-level Transcripta.apk and Transcripta.exe artifacts
+# tracked until they are moved to GitHub Releases.

@@ -1,39 +1,75 @@
-# Transcripta — terminal, Windows y Android
+# Transcripta
 
-Extractor de subtítulos de YouTube con tres presentaciones: comando de terminal para Linux, app de escritorio para Windows y app nativa para Android. Usa `youtube-transcript-api`, sin Flask, servidor propio, inteligencia artificial ni bases de datos. Todos los modos necesitan Internet para consultar YouTube.
+Transcripta obtiene subtítulos disponibles de vídeos de YouTube y permite guardarlos en texto. Incluye una utilidad de terminal para Linux, una aplicación de escritorio para Windows y una app para Android.
 
-## APK
+[![CI](https://github.com/enzodejorge10/youtube-transcript-extractor/actions/workflows/ci.yml/badge.svg)](https://github.com/enzodejorge10/youtube-transcript-extractor/actions/workflows/ci.yml)
 
-El APK de depuración firmado para instalar está en `Transcripta.apk` después de compilar, o en `app/build/outputs/apk/debug/app-debug.apk`.
+La aplicación consulta subtítulos públicos mediante `youtube-transcript-api`; no descarga vídeos. Necesita conexión a Internet y que el vídeo tenga subtítulos habilitados. La disponibilidad puede cambiar según el vídeo, el idioma o las restricciones de YouTube.
 
-En Android, abre el APK y confirma la instalación. Si el sistema lo solicita, permite instalar aplicaciones desde esa fuente. El APK de depuración sirve para instalar y probar la app; la publicación en Google Play requiere una firma de lanzamiento propia.
+## Descargas
 
-## Terminal en Linux/Ubuntu
+- [APK para Android](https://github.com/enzodejorge10/youtube-transcript-extractor/raw/refs/heads/main/Transcripta.apk)
+- [Ejecutable de Windows](https://github.com/enzodejorge10/youtube-transcript-extractor/raw/refs/heads/main/Transcripta.exe)
+- Para el APK de depuración generado por CI, abre **Actions → Transcripta CI → Android debug build** y descarga `Transcripta-Android-debug`.
+
+El APK de depuración sirve para instalar y probar la app. Para Google Play hace falta una compilación de lanzamiento firmada con una clave propia.
+
+## Linux y terminal
+
+Se necesita Python 3.9 o posterior, `venv` y conexión a Internet.
 
 ```bash
+sudo apt install python3 python3-venv
 ./Transcripta.sh
 ```
 
-Pega el enlace cuando lo solicite. Si no existen subtítulos en español, muestra los idiomas disponibles y permite elegir uno. También acepta la URL como argumento: `./Transcripta.sh 'https://youtu.be/VIDEO_ID'`. La primera ejecución instala la dependencia en `.cli-venv`; necesita Python y `venv` (`sudo apt install python3 python3-venv`). No abre una interfaz gráfica.
-
-## Ejecutable Windows
-
-El archivo `Transcripta.exe` es la versión de escritorio. Incluye Python y las dependencias, así que no requiere instalar Python en Windows. Para volver a compilarlo desde Ubuntu se incluye `build_windows_exe.sh`; requiere Wine, curl y conexión a Internet.
-
-## Compilar
-
-En Ubuntu, con Java 17 y Android SDK instalados:
+También puedes pasar la URL directamente:
 
 ```bash
-./gradlew assembleDebug
+./Transcripta.sh 'https://youtu.be/VIDEO_ID'
 ```
 
-La primera compilación descarga Gradle, Android Gradle Plugin, Chaquopy y los paquetes Python requeridos. El proyecto configura el SDK Android instalado en la máquina; si Gradle no lo detecta automáticamente, define `ANDROID_HOME` o `local.properties` con la ruta del SDK.
+La primera ejecución crea `.cli-venv` e instala la dependencia fijada en el proyecto. Si no hay subtítulos en español, muestra los idiomas disponibles y permite elegir otro.
 
-## Funciones
+## Windows
 
-- Acepta enlaces normales, `youtu.be`, Shorts, embeds y emisiones live.
-- Prioriza los subtítulos en español y permite elegir otro idioma.
-- Muestra errores para vídeos inaccesibles o sin subtítulos.
-- Copia la transcripción y la guarda como archivo TXT.
-- Interfaz oscura adaptable, con crédito a Enzo de Jorge.
+Descarga `Transcripta.exe` y ejecútalo; no hace falta instalar Python. Para volver a compilar el ejecutable desde Ubuntu, instala Wine y curl y ejecuta:
+
+```bash
+./build_windows_exe.sh
+```
+
+## Android
+
+Instala Java 17 y Android SDK, acepta las licencias y ejecuta:
+
+```bash
+./gradlew --no-daemon assembleDebug
+```
+
+El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Si Gradle no encuentra el SDK, configura `ANDROID_HOME` o crea `local.properties` con la ruta local. Ese archivo está ignorado por Git.
+
+## Uso
+
+1. Pega una URL de YouTube normal, `youtu.be`, Shorts, embed o live.
+2. Transcripta elige español cuando está disponible; puedes cambiar el idioma.
+3. Copia el texto o guárdalo como TXT.
+
+Los clientes usan la librería oficial comunitaria `youtube-transcript-api`. YouTube puede limitar o cambiar el acceso a subtítulos; un error temporal no significa que el vídeo haya desaparecido.
+
+## Desarrollo y comprobaciones
+
+Instala la dependencia de Python y ejecuta las pruebas offline:
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 -m unittest discover -s tests -v
+```
+
+GitHub Actions ejecuta estas pruebas en Python 3.12 y 3.13 y compila el APK de Android en cada cambio a `main` o pull request. La automatización no publica una versión en una tienda.
+
+Los resultados de Gradle, las cachés, los entornos virtuales y los archivos `.pyc` están excluidos de Git. Los ejecutables publicados en la raíz se conservan como descargas.
+
+## Licencia
+
+El código de este proyecto se distribuye bajo la licencia MIT. La librería de terceros y los términos de YouTube mantienen sus propias condiciones.

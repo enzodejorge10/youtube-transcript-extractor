@@ -1,3 +1,4 @@
+"""Shared, validated YouTube transcript operations for Transcripta."""
 import re
 from urllib.parse import parse_qs, urlparse
 
@@ -10,24 +11,42 @@ from youtube_transcript_api._errors import (
 )
 
 
+VIDEO_ID_RE = re.compile(r"[A-Za-z0-9_-]{11}\Z", re.ASCII)
+YOUTUBE_HOSTS = {
+    "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",
+    "youtu.be", "www.youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com",
+}
+
+
 class TranscriptError(Exception):
-    pass
+    """A user-actionable transcript lookup error."""
 
 
 def get_video_id(value):
+    """Return an 11-character video ID only for a recognized YouTube URL."""
+    if not isinstance(value, str):
+        return None
     try:
         parsed = urlparse(value.strip())
-        host = (parsed.hostname or "").lower()
-        if host in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
-            video_id = parse_qs(parsed.query).get("v", [None])[0]
-            if not video_id:
-                match = re.match(r"^/(?:shorts|embed|live)/([\w-]{11})", parsed.path)
-                video_id = match.group(1) if match else None
-        elif host in {"youtu.be", "www.youtu.be"}:
-            video_id = parsed.path.strip("/").split("/")[0]
-        else:
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if parsed.scheme.lower() not in {"http", "https"} or host not in YOUTUBE_HOSTS:
             return None
-        return video_id if video_id and re.fullmatch(r"[\w-]{11}", video_id) else None
+        if parsed.username is not None or parsed.password is not None:
+            return None
+
+        video_id = None
+        if host in {"youtu.be", "www.youtu.be"}:
+            segments = parsed.path.strip("/").split("/")
+            video_id = segments[0] if segments else None
+        elif host in {"youtube-nocookie.com", "www.youtube-nocookie.com"}:
+            match = re.fullmatch(r"/embed/([A-Za-z0-9_-]{11})/?", parsed.path, re.ASCII)
+            video_id = match.group(1) if match else None
+        elif parsed.path == "/watch":
+            video_id = parse_qs(parsed.query).get("v", [None])[0]
+        else:
+            match = re.fullmatch(r"/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})/?", parsed.path, re.ASCII)
+            video_id = match.group(1) if match else None
+        return video_id if video_id and VIDEO_ID_RE.fullmatch(video_id) else None
     except (ValueError, AttributeError):
         return None
 
@@ -53,6 +72,8 @@ def list_languages(video_id):
 
 
 def preferred_language(languages):
+    if not languages:
+        raise TranscriptError("Este vídeo no tiene subtítulos disponibles.")
     return next(
         (item["code"] for item in languages if item["code"] == "es" or item["code"].startswith("es-")),
         languages[0]["code"],

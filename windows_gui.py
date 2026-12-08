@@ -1,3 +1,4 @@
+import queue
 import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
@@ -22,7 +23,9 @@ class App:
         self.root.configure(bg=BG)
         self.languages = []
         self.loading = False
+        self.results = queue.Queue()
         self._build()
+        self.root.after(80, self._drain_results)
 
     def _build(self):
         style = ttk.Style()
@@ -80,6 +83,7 @@ class App:
     def extract(self, language=None):
         if self.loading:
             return
+        self._clear_result()
         video_id = get_video_id(self.url_entry.get())
         if not video_id:
             self.status.configure(text="Introduce una URL válida de YouTube.", fg="#ff999f")
@@ -94,9 +98,40 @@ class App:
             languages = list_languages(video_id)
             selected = language if any(item["code"] == language for item in languages) else preferred_language(languages)
             text = fetch_transcript(video_id, selected)
-            self.root.after(0, lambda: self._show_result(text, languages, selected))
+            self.results.put(("result", (text, languages, selected)))
         except TranscriptError as error:
-            self.root.after(0, lambda message=str(error): self._show_error(message))
+            self.results.put(("error", str(error)))
+        except Exception:
+            self.results.put(("error", "No se pudo obtener la transcripción. Inténtalo de nuevo."))
+
+    def _drain_results(self):
+        """Apply worker results on Tk's main thread; Tk calls from workers are unsafe."""
+        try:
+            while True:
+                kind, payload = self.results.get_nowait()
+                if kind == "result":
+                    self._show_result(*payload)
+                else:
+                    self._show_error(payload)
+        except queue.Empty:
+            pass
+        except tk.TclError:
+            return
+        try:
+            if self.root.winfo_exists():
+                self.root.after(80, self._drain_results)
+        except tk.TclError:
+            pass
+
+    def _clear_result(self):
+        self.languages = []
+        self.current_language = ""
+        self.language.configure(state="disabled", values=())
+        self.output.configure(state="normal")
+        self.output.delete("1.0", "end")
+        self.output.configure(state="disabled")
+        self.copy_btn.configure(state="disabled")
+        self.save_btn.configure(state="disabled")
 
     def _show_result(self, text, languages, selected):
         self.loading = False
@@ -118,6 +153,7 @@ class App:
 
     def _show_error(self, message):
         self.loading = False
+        self._clear_result()
         self.button.configure(state="normal", text="Obtener transcripción")
         self.status.configure(text=message, fg="#ff999f")
 

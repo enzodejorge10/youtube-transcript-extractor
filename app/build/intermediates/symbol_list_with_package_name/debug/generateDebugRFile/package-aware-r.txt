@@ -1,2 +1,0 @@
-com.enzodejorge.transcripta
-style AppTheme
